@@ -319,7 +319,6 @@ design/
   fonts.css                the typeface, self-hosted
   mermaid.ts               diagram configuration built from the tokens
   shiki.ts                 code colours built from the tokens (slides and posts)
-src/og/render.ts           link preview images, drawn from the tokens
   generated/               written by `pnpm design:build`; committed
   slidev-theme/            slidev-theme-terminal: layouts, styles, components,
                            setup/shiki.ts, setup/mermaid.ts, global-top.vue
@@ -328,4 +327,5 @@ src/og/render.ts           link preview images, drawn from the tokens
     diagrams/*.md          one slide per diagram kind, rules in the note
 scripts/design-build.ts    the generator and the contrast check
 public/favicon.svg         generated
+src/og/render.ts           link preview images, drawn from the tokens
 ```

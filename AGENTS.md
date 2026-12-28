@@ -38,7 +38,9 @@ design/templates/          specimen deck and diagram templates (not published)
 src/site.config.ts         site name, homepage copy, header links, type labels
 src/content.config.ts      the `decks`, `posts` and `about` collections
 src/pages/                 Astro pages (index, about, 404, posts/[slug])
-src/components/            DeckWall, DeckCard, PostList, Prompt, PromptPrefix
+src/components/            DeckWall, DeckCard, PostList, Pager, Prompt, PromptPrefix
+src/scripts/pager.ts       pages the homepage lists
+src/og/render.ts           draws the link preview images
 src/layouts/Base.astro     html shell, header, footer
 src/analytics.ts           optional GoatCounter script (see "Analytics")
 src/markdown/post-links.ts rewrites `./other-post.md` links in posts to /posts/<slug>/
@@ -72,9 +74,10 @@ Managed by other tools. Do not edit by hand:
 
 - `skills-lock.json` and `.agents/skills/slidev/`: a skill installed with
   the `skills` CLI; update it with that CLI only. The repository's own
-  skills (`terminal-design`, `deck-authoring`) live next to it and are
-  edited by hand; `.claude/skills/` and `.cortex/skills/` are symlinks to
-  `.agents/skills/`, so a new skill needs a symlink in each.
+  skills (`terminal-design`, `deck-authoring`, `post-authoring`) live next
+  to it and are edited by hand. `.claude/skills/` and `.cortex/skills/` hold
+  a symlink to each skill in `.agents/skills/`, so a new skill needs a
+  symlink in each.
 - `pnpm-lock.yaml`: change it through `pnpm install` / `pnpm add`.
 - `design/generated/` and `public/favicon.svg`: written by `pnpm design:build`
   from `design/tokens.ts`. Edit the tokens, then regenerate.
@@ -148,22 +151,26 @@ often.
 ## Adding a deck
 
 Decks are written in the private repository and synced here (see "Where
-content comes from"); the steps below are the same there, with its
-`pnpm site` for previews. `pnpm new:deck` here is for trying the toolchain.
+content comes from"), so the steps below happen there. `pnpm new:deck` and
+`pnpm deck` in this repository are for trying the toolchain.
 
 1. Pick the slug: `<year>-<short-title>`, lowercase, hyphenated, for example
    `2026-building-a-provider`. The slug is the public URL. **Never rename a
    deck folder after it has been published**; links people have shared would
    break.
-2. Run `pnpm new:deck <slug> "Deck title"`.
-3. Fill in the headmatter (see below) and write the slides in
-   `decks/<slug>/slides.md`. Preview with `pnpm deck <slug>`.
+2. Create `decks/<slug>/slides.md` from the "Deck (slides.md)" template in
+   OpenKnowledge.
+3. Fill in the headmatter (see below) and write the slides. Preview with
+   `pnpm site`, `pnpm --dir .site install`, then
+   `pnpm --dir .site deck <slug>`.
 4. Put images next to the deck (`decks/<slug>/images/…`) and reference them
    with relative paths. Split long decks with `src:` imports into
    `decks/<slug>/pages/`.
-5. When it is ready to publish, set `card.draft: false`.
-6. Run `pnpm check && pnpm build`. Both must pass.
-7. Commit. Pushing to `main` publishes it.
+5. When it is ready to publish, set `card.draft: false` and add the slug
+   under `decks:` in `publish.yml`.
+6. Run `pnpm site && pnpm --dir .site check && pnpm --dir .site build`. All
+   must pass.
+7. Commit and push. Merging the sync pull request here publishes it.
 
 ### Headmatter
 
@@ -212,18 +219,20 @@ only by this site.
 
 A card shows a typeset cover (the deck's title) by default. To use an image
 instead, add `decks/<slug>/cover.png` (or `.jpg`, `.webp`) at 16:9, at least
-960 px wide. One way to make it from the first slide:
+960 px wide. One way to make it from the first slide, in the private
+repository's `.site/` preview (after `pnpm site`):
 
 ```bash
-pnpm add -D playwright-chromium
+pnpm add -w -D playwright-chromium
 pnpm exec playwright install chromium
 pnpm exec slidev export decks/<slug>/slides.md --format png --range 1 --output decks/<slug>/cover
 ```
 
-Check where Slidev wrote the PNG, move it to `decks/<slug>/cover.png`, and
-commit only that file; revert the `playwright-chromium` dependency afterwards.
-These steps have not been run in this repository yet. If they need adjusting,
-correct this section in the same commit.
+Check where Slidev wrote the PNG, copy it to `decks/<slug>/cover.png` in the
+private repository, and commit it there. Then revert the
+`playwright-chromium` dependency in `.site/`. These steps have not been run
+in this repository yet. If they need adjusting, correct this section in the
+same commit.
 
 ### Writing slides
 
@@ -440,8 +449,8 @@ preview and the feed entry.
   deck's `<head>` with the same tags after the build.
 - Preview images are rendered at build time by `src/pages/og/[...path].png.ts`
   with `src/og/render.ts` (satori and resvg, drawn from the tokens): one for
-  the site, one per post, one per deck. They are terminal panes: prompt
-  line, title with the cursor, status line.
+  the site, one for the about page, one per post, one per deck. They are
+  terminal panes: prompt line, title with the cursor, status line.
 - `@astrojs/sitemap` writes `sitemap-index.xml`, with deck URLs added from
   `astro.config.ts`; `src/pages/robots.txt.ts` points at it;
   `src/pages/rss.xml.ts` lists posts and decks.
@@ -487,9 +496,9 @@ and on every push to `main` (check, build, deploy to GitHub Pages).
 
 - Node.js 24 LTS, 24.11 or newer (`.nvmrc`), because scripts rely on Node
   running TypeScript directly. Move to the next LTS once it is released.
-- Add packages with `pnpm add <name>` (or `pnpm add -D`). pnpm holds back
-  versions published in the last few days; prefer a slightly older version
-  over adding entries to `minimumReleaseAgeExclude`.
+- Add packages with `pnpm add -w <name>` (or `pnpm add -w -D`). pnpm holds
+  back versions published in the last few days; prefer a slightly older
+  version over adding entries to `minimumReleaseAgeExclude`.
 - pnpm blocks dependency install scripts. If a new dependency needs one, add
   it to `allowBuilds` in `pnpm-workspace.yaml` after checking what it runs.
 - Dependabot opens weekly update pull requests. Merge them only when the
